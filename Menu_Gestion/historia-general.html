@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Historia Médica (Formato Carta) - Insularmed</title>
+  <style>
+    :root {
+      --insular-blue: #0b4f8a;
+      --insular-dark-blue: #073660;
+      --insular-light-blue: #eef5fc;
+      --insular-red: #d92b2b;
+      --insular-green: #198754;
+      --insular-yellow: #f59e0b;
+      --insular-gray: #4b5563;
+      --border-color: #cbd5e1;
+      --bg-page: #e2e8f0;
+      --text-main: #1e293b;
+      --letter-width: 215.9mm;
+      --letter-height: 279.4mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 11px;
+      line-height: 1.25;
+      padding-bottom: 30px;
+    }
+
+    /* Barra de herramientas superior */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--insular-dark-blue);
+      color: #fff;
+      padding: 9px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .toolbar-title {
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-letter {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 5px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-demo {
+      background-color: var(--insular-yellow);
+      color: #111827;
+    }
+    .btn-demo:hover { background-color: #d97706; color: #fff; }
+
+    .btn-clear {
+      background-color: #64748b;
+      color: #fff;
+    }
+    .btn-clear:hover { background-color: #475569; }
+
+    .btn-print {
+      background-color: var(--insular-green);
+      color: #fff;
+    }
+    .btn-print:hover { background-color: #157347; }
+
+    /* Contenedor calibrado a Hoja Carta */
+    .document-sheet {
+      width: var(--letter-width);
+      min-height: var(--letter-height);
+      margin: 20px auto;
+      background: #ffffff;
+      padding: 8.5mm 12mm;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+      border-top: 5px solid var(--insular-blue);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Encabezado Institucional */
+    .doc-header {
+      display: grid;
+      grid-template-columns: 150px 1fr 190px;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--insular-blue);
+      margin-bottom: 6px;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .logo-container img {
+      max-width: 145px;
+      max-height: 48px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .logo-fallback {
+      display: none;
+      border: 1px dashed var(--insular-blue);
+      padding: 5px 8px;
+      border-radius: 4px;
+      color: var(--insular-blue);
+      font-weight: 700;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .header-title {
+      text-align: center;
+    }
+
+    .header-title h1 {
+      font-size: 16px;
+      color: var(--insular-blue);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+
+    .header-title p {
+      font-size: 9.5px;
+      color: var(--insular-gray);
+      margin-top: 1px;
+      font-weight: 600;
+    }
+
+    .header-meta {
+      background: var(--insular-light-blue);
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 4px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .meta-row label {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--insular-dark-blue);
+      white-space: nowrap;
+    }
+
+    .meta-row input {
+      width: 98px;
+      border: 1px solid #93c5fd;
+      background: #fff;
+      border-radius: 3px;
+      padding: 1.5px 4px;
+      font-size: 10px;
+      color: var(--text-main);
+    }
+
+    /* Secciones */
+    .section-block {
+      margin-bottom: 5.5px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      overflow: hidden;
+      page-break-inside: avoid;
+    }
+
+    .section-title {
+      background-color: var(--insular-blue);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 3px 9px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title .accent-bar {
+      width: 20px;
+      height: 2px;
+      background-color: var(--insular-red);
+      border-radius: 2px;
+    }
+
+    .section-body {
+      padding: 5px 8px;
+      background: #fff;
+    }
+
+    /* Grillas de Formulario */
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 4px 7px;
+    }
+
+    .col-12 { grid-column: span 12; }
+    .col-8  { grid-column: span 8; }
+    .col-6  { grid-column: span 6; }
+    .col-4  { grid-column: span 4; }
+    .col-3  { grid-column: span 3; }
+    .col-2  { grid-column: span 2; }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+    }
+
+    .field-group label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--insular-gray);
+      text-transform: uppercase;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      padding: 3px 5px;
+      font-family: inherit;
+      font-size: 10.5px;
+      color: var(--text-main);
+      background-color: #fafafa;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--insular-blue);
+      background-color: #ffffff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 24px;
+      line-height: 1.2;
+    }
+
+    .habit-inline {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .habit-inline select {
+      width: 64px;
+      flex-shrink: 0;
+      padding: 3px 2px;
+    }
+
+    /* Signos Vitales */
+    .vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .vital-card {
+      background: var(--insular-light-blue);
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 4px;
+      text-align: center;
+    }
+
+    .vital-card label {
+      display: block;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--insular-dark-blue);
+      margin-bottom: 1.5px;
+    }
+
+    .vital-card input {
+      text-align: center;
+      font-weight: 600;
+      background: #fff;
+      padding: 2px;
+      font-size: 10.5px;
+    }
+
+    .vital-unit {
+      display: block;
+      font-size: 8px;
+      color: var(--insular-gray);
+      margin-top: 1px;
+    }
+
+    /* Examen Físico */
+    .exam-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .exam-table td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 2px 2px;
+      vertical-align: middle;
+    }
+
+    .exam-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .exam-label {
+      width: 120px;
+      font-weight: 700;
+      font-size: 10px;
+      color: var(--insular-dark-blue);
+      padding-right: 6px;
+    }
+
+    .exam-table textarea {
+      min-height: 20px;
+      padding: 2px 5px;
+      font-size: 10px;
+    }
+
+    /* Diagnóstico y Comentarios */
+    .dx-box textarea {
+      min-height: 30px;
+      border-left: 3.5px solid var(--insular-red);
+      font-weight: 500;
+    }
+
+    .comments-box textarea {
+      min-height: 28px;
+      border-left: 3.5px solid var(--insular-green);
+    }
+
+    /* Firmas y Sellos */
+    .signatures-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 4px;
+      page-break-inside: avoid;
+    }
+
+    .signature-box {
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 6px 8px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .sig-pad-wrapper {
+      position: relative;
+      margin-top: 4px;
+      background: #ffffff;
+      border: 1px dashed #94a3b8;
+      border-radius: 3px;
+      height: 50px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .sig-upload-area {
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .sig-upload-area:hover {
+      background-color: var(--insular-light-blue);
+      border-color: var(--insular-blue);
+    }
+
+    .sig-upload-prompt {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      color: var(--insular-blue);
+      font-size: 9.5px;
+      font-weight: 600;
+      text-align: center;
+      padding: 3px;
+    }
+
+    .sig-upload-prompt span {
+      font-size: 8px;
+      font-weight: 400;
+      color: var(--insular-gray);
+    }
+
+    #previewFirmaMedico {
+      display: none;
+      max-width: 94%;
+      max-height: 46px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .sig-pad-wrapper canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .sig-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      color: #cbd5e1;
+      pointer-events: none;
+      font-style: italic;
+    }
+
+    .sig-clear-btn {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 8.5px;
+      font-weight: 600;
+      padding: 1.5px 5px;
+      border-radius: 3px;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .sig-clear-btn:hover {
+      background: var(--insular-red);
+      color: #ffffff;
+      border-color: var(--insular-red);
+    }
+
+    .signature-line {
+      border-top: 1px solid #334155;
+      margin-top: 3px;
+      padding-top: 2.5px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--insular-dark-blue);
+    }
+
+    /* Pie Institucional */
+    .doc-footer {
+      margin-top: 5px;
+      padding-top: 3px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.5px;
+      color: var(--insular-gray);
+    }
+
+    /* Impresión Formato Carta */
+    @page {
+      size: letter portrait;
+      margin: 6mm 9mm;
+    }
+
+    @media print {
+      html, body {
+        width: 215.9mm;
+        height: 279.4mm;
+        background: #ffffff;
+        margin: 0;
+        padding: 0;
+      }
+
+      .toolbar, .sig-clear-btn, .sig-placeholder, .sig-upload-prompt {
+        display: none !important;
+      }
+
+      .document-sheet {
+        width: 100%;
+        min-height: auto;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        border-radius: 0;
+        border-top: 4px solid var(--insular-blue);
+      }
+
+      input, select, textarea {
+        background: transparent !important;
+        border: 1px solid #94a3b8 !important;
+        color: #000 !important;
+      }
+
+      textarea {
+        resize: none !important;
+      }
+
+      .sig-pad-wrapper {
+        border: none !important;
+        background: transparent !important;
+      }
+
+      .section-title {
+        background-color: var(--insular-blue) !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .header-meta, .vital-card {
+        background-color: var(--insular-light-blue) !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    @media screen and (max-width: 840px) {
+      .document-sheet {
+        width: 96%;
+        min-height: auto;
+        padding: 16px;
+      }
+      .doc-header {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .logo-container {
+        justify-content: center;
+      }
+      .vitals-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .col-8, .col-6, .col-4, .col-3, .col-2 {
+        grid-column: span 12;
+      }
+      .signatures-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Control Digital -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>INSULARMED • Historia Médica</span>
+      <span class="badge-letter">Formato Carta (8.5" × 11")</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-demo" onclick="cargarDatosDemo()">Cargar Demo</button>
+      <button type="button" class="btn btn-clear" onclick="limpiarFormulario()">Limpiar Campos</button>
+      <button type="button" class="btn btn-print" onclick="window.print()">Imprimir / PDF Carta</button>
+    </div>
+  </div>
+
+  <!-- Hoja Calibrada a Formato Carta -->
+  <main class="document-sheet" id="historiaMedicaForm">
+    <div>
+      <!-- Encabezado con Logo en Borde Superior Izquierdo -->
+      <header class="doc-header">
+        <div class="logo-container">
+          <img 
+            src="./logo-insularmed.png" 
+            alt="Logo Insularmed" 
+            onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';"
+          />
+          <div id="logoFallback" class="logo-fallback">
+            INSULARMED<br><span style="font-size: 8px; font-weight: 500;">(logo-insularmed.png)</span>
+          </div>
+        </div>
+
+        <div class="header-title">
+          <h1>Historia Médica</h1>
+          <p>Evaluación Clínica</p>
+        </div>
+
+        <div class="header-meta">
+          <div class="meta-row">
+            <label for="fechaEval">Fecha de Evaluación:</label>
+            <input type="date" id="fechaEval" name="fechaEval" />
+          </div>
+          <div class="meta-row">
+            <label for="horaEval">Hora de Evaluación:</label>
+            <input type="time" id="horaEval" name="horaEval" />
+          </div>
+        </div>
+      </header>
+
+      <!-- 1. DATOS PERSONALES -->
+      <section class="section-block">
+        <div class="section-title">
+          <span>1. Datos Personales</span>
+          <span class="accent-bar"></span>
+        </div>
+        <div class="section-body">
+          <div class="grid-12">
+            <div class="field-group col-8">
+              <label for="nombresApellidos">Nombres y Apellidos</label>
+              <input type="text" id="nombresApellidos" placeholder="Ingrese nombres y apellidos completos" />
+            </div>
+            <div class="field-group col-4">
+              <label for="cedula">C.I.</label>
+              <input type="text" id="cedula" placeholder="V-00.000.000" />
+            </div>
+
+            <div class="field-group col-4">
+              <label for="fechaNac">Fecha de Nac.</label>
+              <input type="date" id="fechaNac" onchange="calcularEdad()" />
+            </div>
+            <div class="field-group col-2">
+              <label for="edad">Edad</label>
+              <input type="text" id="edad" placeholder="Años" />
+            </div>
+            <div class="field-group col-6">
+              <label for="telefono">Teléfono</label>
+              <input type="text" id="telefono" placeholder="0414-0000000" />
+            </div>
+
+            <div class="field-group col-12">
+              <label for="direccion">Dirección</label>
+              <input type="text" id="direccion" placeholder="Dirección de habitación completa" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. HÁBITOS PSICOBIOLÓGICOS Y ANTECEDENTES MÉDICOS -->
+      <section class="section-block">
+        <div class="section-title">
+          <span>2. Hábitos Psicobiológicos y Antecedentes Médicos</span>
+          <span class="accent-bar"></span>
+        </div>
+        <div class="section-body">
+          <div class="grid-12">
+            <div class="field-group col-4">
+              <label for="tabaquicos">Tabáquicos</label>
+              <div class="habit-inline">
+                <select id="tabaquicos">
+                  <option value="">Sel...</option>
+                  <option value="No">No</option>
+                  <option value="Sí">Sí</option>
+                  <option value="Ex-fumador">Ex</option>
+                </select>
+                <input type="text" id="tabaquicosDetalle" placeholder="Detalle / Tiempo" />
+              </div>
+            </div>
+
+            <div class="field-group col-4">
+              <label for="unidadesDia">Unidades / Día</label>
+              <input type="text" id="unidadesDia" placeholder="Ej. 0 / N/A" />
+            </div>
+
+            <div class="field-group col-4">
+              <label for="alcohol">Bebidas Alcohólicas</label>
+              <div class="habit-inline">
+                <select id="alcohol">
+                  <option value="">Sel...</option>
+                  <option value="No">No</option>
+                  <option value="Ocasional">Ocasional</option>
+                  <option value="Frecuente">Frecuente</option>
+                </select>
+                <input type="text" id="alcoholDetalle" placeholder="Frecuencia" />
+              </div>
+            </div>
+
+            <div class="field-group col-4">
+              <label for="alergias">Alergias</label>
+              <input type="text" id="alergias" placeholder="Medicamentos, alimentos, niega..." />
+            </div>
+
+            <div class="field-group col-4">
+              <label for="intervencionesQx">Intervenciones Qx</label>
+              <input type="text" id="intervencionesQx" placeholder="Cirugías previas / Niega" />
+            </div>
+
+            <div class="field-group col-4">
+              <label for="medicacionActual">Medicación Actual</label>
+              <input type="text" id="medicacionActual" placeholder="Tratamiento permanente / Niega" />
+            </div>
+
+            <div class="field-group col-12">
+              <label for="otrosAntecedentes">Otros Antecedentes Médicos</label>
+              <textarea id="otrosAntecedentes" rows="1" placeholder="Antecedentes patológicos personales, familiares, ocupacionales o traumatológicos relevantes..."></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. EVALUACIÓN DEL PACIENTE -->
+      <section class="section-block">
+        <div class="section-title">
+          <span>3. Evaluación del Paciente</span>
+          <span class="accent-bar"></span>
+        </div>
+        <div class="section-body">
+          <div class="grid-12">
+            <div class="field-group col-12">
+              <label for="motivoConsulta">Motivo de Consulta</label>
+              <input type="text" id="motivoConsulta" placeholder="Ej. Evaluación médica ocupacional pre-empleo / periódica / atención médica..." />
+            </div>
+            <div class="field-group col-12">
+              <label for="enfermedadActual">Enfermedad Actual</label>
+              <textarea id="enfermedadActual" rows="1" placeholder="Descripción clínica cronológica o paciente asintomático al momento de la evaluación..."></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SIGNOS VITALES -->
+      <section class="section-block">
+        <div class="section-title">
+          <span>4. Signos Vitales</span>
+          <span class="accent-bar"></span>
+        </div>
+        <div class="section-body">
+          <div class="vitals-grid">
+            <div class="vital-card">
+              <label for="ta">TA</label>
+              <input type="text" id="ta" placeholder="120/80" />
+              <span class="vital-unit">mmHg</span>
+            </div>
+            <div class="vital-card">
+              <label for="fc">FC</label>
+              <input type="text" id="fc" placeholder="72" />
+              <span class="vital-unit">lpm</span>
+            </div>
+            <div class="vital-card">
+              <label for="fr">FR</label>
+              <input type="text" id="fr" placeholder="16" />
+              <span class="vital-unit">rpm</span>
+            </div>
+            <div class="vital-card">
+              <label for="satO2">Sat O2</label>
+              <input type="text" id="satO2" placeholder="99" />
+              <span class="vital-unit">%</span>
+            </div>
+            <div class="vital-card">
+              <label for="temp">Temp</label>
+              <input type="text" id="temp" placeholder="36.5" />
+              <span class="vital-unit">°C</span>
+            </div>
+            <div class="vital-card">
+              <label for="glicemia">Glicemia</label>
+              <input type="text" id="glicemia" placeholder="95" />
+              <span class="vital-unit">mg/dL</span>
+            </div>
+            <div class="vital-card">
+              <label for="glasgow">Glasgow</label>
+              <input type="text" id="glasgow" placeholder="15/15" />
+              <span class="vital-unit">pts</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. EXAMEN FÍSICO -->
+      <section class="section-block">
+        <div class="section-title">
+          <span>5. Examen Físico</span>
+          <span class="accent-bar"></span>
+        </div>
+        <div class="section-body" style="padding: 3px 8px;">
+          <table class="exam-table">
+            <tbody>
+              <tr>
+                <td class="exam-label">General:</td>
+                <td><textarea id="efGeneral" rows="1" placeholder="Condiciones generales, biotipo, hidratación, fascies..."></textarea></td>
+              </tr>
+              <tr>
+                <td class="exam-label">Piel / Mucosas:</td>
+                <td><textarea id="efPiel" rows="1" placeholder="Normocoloreada, normohidratada, sin lesiones aparentes..."></textarea></td>
+              </tr>
+              <tr>
+                <td class="exam-label">Cabeza / ORL:</td>
+                <td><textarea id="efCabeza" rows="1" placeholder="Normocéfalo, pupilas isocóricas normorreactivas, CAE y orofaringe indemnes..."></textarea></td>
+              </tr>
+              <tr>
+                <td class="exam-label">Cardiopulmonar:</td>
+                <td><textarea id="efCardiopulmonar" rows="1" placeholder="Tórax simétrico normoexpansible, murmullo vesicular audible sin agregados. Ruidos cardíacos rítmicos sin soplos..."></textarea></td>
+              </tr>
+              <tr>
+                <td class="exam-label">Abdomen:</td>
+                <td><textarea id="efAbdomen" rows="1" placeholder="Plano, blando, depresible, no doloroso a la palpación, ruidos hidroaéreos presentes..."></textarea></td>
+              </tr>
+              <tr>
+                <td class="exam-label">Miembros:</td>
+                <td><textarea id="efMiembros" rows="1" placeholder="Simétricos, eutróficos, movilidad articular conservada, sin edema..."></textarea></td>
+              </tr>
+              <tr>
+                <td class="exam-label">Neurológico:</td>
+                <td><textarea id="efNeurologico" rows="1" placeholder="Consciente, orientado en tiempo, espacio y persona, fuerza muscular y reflejos osteotendinosos conservados..."></textarea></td>
+              </tr>
+              <tr>
+                <td class="exam-label">Otros:</td>
+                <td><textarea id="efOtros" rows="1" placeholder="Hallazgos adicionales o columna vertebral / osteomuscular..."></textarea></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. IMPRESIÓN DIAGNÓSTICA -->
+      <section class="section-block">
+        <div class="section-title">
+          <span>6. Impresión Diagnóstica</span>
+          <span class="accent-bar"></span>
+        </div>
+        <div class="section-body dx-box">
+          <textarea id="impresionDiagnostica" rows="2" placeholder="Ingrese impresión diagnóstica y/o código CIE-10..."></textarea>
+        </div>
+      </section>
+
+      <!-- 7. COMENTARIOS -->
+      <section class="section-block">
+        <div class="section-title">
+          <span>7. Comentarios</span>
+          <span class="accent-bar"></span>
+        </div>
+        <div class="section-body comments-box">
+          <textarea id="comentarios" rows="2" placeholder="Indicaciones, recomendaciones médicas, restricciones laborales, interconsultas o seguimiento..."></textarea>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <!-- FIRMAS Y SELLOS -->
+      <section class="signatures-grid">
+        <!-- Recuadro Médico: Inserción de Imagen de Firma/Sello Digitalizada -->
+        <div class="signature-box">
+          <div class="field-group">
+            <label for="nombreMedico">Nombre y Apellido del Médico</label>
+            <input type="text" id="nombreMedico" placeholder="Dr(a). Nombre y Apellido / MPPS / CM" />
+          </div>
+          
+          <input type="file" id="inputFirmaMedico" accept="image/*" style="display: none;" onchange="cargarImagenFirmaMedico(event)" />
+          
+          <div class="sig-pad-wrapper sig-upload-area" onclick="document.getElementById('inputFirmaMedico').click()">
+            <div class="sig-upload-prompt" id="promptFirmaMedico">
+              + Insertar Imagen de Firma / Sello
+              <span>Formatos PNG, JPG o fondo transparente</span>
+            </div>
+            <img id="previewFirmaMedico" src="" alt="Firma y Sello del Médico" />
+            <button type="button" class="sig-clear-btn" id="btnQuitarFirmaMedico" style="display: none;" onclick="quitarImagenFirmaMedico(event)">Quitar</button>
+          </div>
+
+          <div class="signature-line">
+            Firma y Sello del Médico
+          </div>
+        </div>
+
+        <!-- Recuadro Paciente: Firma Táctil / Cursor -->
+        <div class="signature-box">
+          <div style="font-size: 8.5px; color: var(--insular-gray); text-align: justify; line-height: 1.2;">
+            Declaro que la información suministrada en la presente historia médica es verídica y autorizo su registro confidencial por parte del equipo médico de Insularmed.
+          </div>
+          <div class="sig-pad-wrapper">
+            <span class="sig-placeholder" id="phPaciente">Firme aquí con el cursor o pantalla táctil</span>
+            <button type="button" class="sig-clear-btn" onclick="limpiarFirma('canvasPaciente', 'phPaciente')">Limpiar</button>
+            <canvas id="canvasPaciente" width="600" height="140"></canvas>
+          </div>
+          <div class="signature-line">
+            Firma del Paciente
+          </div>
+        </div>
+      </section>
+
+      <!-- Pie de página institucional -->
+      <footer class="doc-footer">
+        <span>INSULARMED</span>
+        <span>insularmed@gmail.com | 0412-2067890</span>
+      </footer>
+    </div>
+
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      setFechaHoraActual();
+      configurarPanelFirma('canvasPaciente', 'phPaciente');
+    });
+
+    function cargarImagenFirmaMedico(event) {
+      const archivo = event.target.files[0];
+      if (!archivo) return;
+
+      const lector = new FileReader();
+      lector.onload = function(e) {
+        mostrarImagenFirmaMedico(e.target.result);
+      };
+      lector.readAsDataURL(archivo);
+    }
+
+    function mostrarImagenFirmaMedico(srcData) {
+      const preview = document.getElementById('previewFirmaMedico');
+      const prompt = document.getElementById('promptFirmaMedico');
+      const btnQuitar = document.getElementById('btnQuitarFirmaMedico');
+
+      preview.src = srcData;
+      preview.style.display = 'block';
+      prompt.style.display = 'none';
+      btnQuitar.style.display = 'inline-block';
+    }
+
+    function quitarImagenFirmaMedico(event) {
+      if (event) event.stopPropagation();
+      const input = document.getElementById('inputFirmaMedico');
+      const preview = document.getElementById('previewFirmaMedico');
+      const prompt = document.getElementById('promptFirmaMedico');
+      const btnQuitar = document.getElementById('btnQuitarFirmaMedico');
+
+      input.value = '';
+      preview.src = '';
+      preview.style.display = 'none';
+      prompt.style.display = 'flex';
+      btnQuitar.style.display = 'none';
+    }
+
+    function configurarPanelFirma(canvasId, placeholderId) {
+      const canvas = document.getElementById(canvasId);
+      const placeholder = document.getElementById(placeholderId);
+      const ctx = canvas.getContext('2d');
+      let dibujando = false;
+
+      const obtenerCoordenadas = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        dibujando = true;
+        if (placeholder) placeholder.style.display = 'none';
+
+        const { x, y } = obtenerCoordenadas(e);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dibujando) return;
+        e.preventDefault();
+        const { x, y } = obtenerCoordenadas(e);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      });
+
+      const terminarTrazo = (e) => {
+        if (!dibujando) return;
+        dibujando = false;
+        if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+        ctx.closePath();
+      };
+
+      canvas.addEventListener('pointerup', terminarTrazo);
+      canvas.addEventListener('pointercancel', terminarTrazo);
+    }
+
+    function limpiarFirma(canvasId, placeholderId) {
+      const canvas = document.getElementById(canvasId);
+      const placeholder = document.getElementById(placeholderId);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (placeholder) placeholder.style.display = 'flex';
+    }
+
+    function dibujarFirmaDemoPaciente() {
+      const canvas = document.getElementById('canvasPaciente');
+      const placeholder = document.getElementById('phPaciente');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (placeholder) placeholder.style.display = 'none';
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(130, 90);
+      ctx.bezierCurveTo(165, 35, 195, 105, 235, 65);
+      ctx.bezierCurveTo(275, 35, 300, 95, 360, 60);
+      ctx.bezierCurveTo(400, 40, 435, 85, 475, 75);
+      ctx.stroke();
+      ctx.closePath();
+    }
+
+    function setFechaHoraActual() {
+      const hoy = new Date();
+      const yyyy = hoy.getFullYear();
+      const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+      const dd = String(hoy.getDate()).padStart(2, '0');
+      const hh = String(hoy.getHours()).padStart(2, '0');
+      const min = String(hoy.getMinutes()).padStart(2, '0');
+
+      const fechaInput = document.getElementById('fechaEval');
+      const horaInput = document.getElementById('horaEval');
+      if (!fechaInput.value) fechaInput.value = `${yyyy}-${mm}-${dd}`;
+      if (!horaInput.value) horaInput.value = `${hh}:${min}`;
+    }
+
+    function calcularEdad() {
+      const fechaNacVal = document.getElementById('fechaNac').value;
+      if (!fechaNacVal) return;
+      const nac = new Date(fechaNacVal);
+      const hoy = new Date();
+      let edad = hoy.getFullYear() - nac.getFullYear();
+      const m = hoy.getMonth() - nac.getMonth();
+      if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) {
+        edad--;
+      }
+      if (edad >= 0) {
+        document.getElementById('edad').value = `${edad} años`;
+      }
+    }
+
+    function cargarDatosDemo() {
+      setFechaHoraActual();
+      document.getElementById('nombresApellidos').value = 'Carlos Eduardo Mendoza Rivas';
+      document.getElementById('cedula').value = 'V-18.456.789';
+      document.getElementById('fechaNac').value = '1988-05-14';
+      calcularEdad();
+      document.getElementById('telefono').value = '0414-7894512';
+      document.getElementById('direccion').value = 'Av. Jovito Villalba, Urb. Costa Azul, Pampatar, Edo. Nueva Esparta';
+
+      document.getElementById('tabaquicos').value = 'No';
+      document.getElementById('tabaquicosDetalle').value = 'Niega';
+      document.getElementById('unidadesDia').value = '0';
+      document.getElementById('alcohol').value = 'Ocasional';
+      document.getElementById('alcoholDetalle').value = 'Social';
+      document.getElementById('alergias').value = 'Niega alergias medicamentosas o alimentarias';
+      document.getElementById('intervencionesQx').value = 'Apendicectomía (2012) sin complicaciones';
+      document.getElementById('medicacionActual').value = 'Niega';
+      document.getElementById('otrosAntecedentes').value = 'Niega HTA, Diabetes Mellitus, Asma bronquial o patologías osteomusculares previas.';
+
+      document.getElementById('motivoConsulta').value = 'Evaluación Médica Ocupacional Periódica';
+      document.getElementById('enfermedadActual').value = 'Paciente masculino de 38 años de edad, quien acude a control médico ocupacional encontrándose clínicamente asintomático al momento de la evaluación.';
+
+      document.getElementById('ta').value = '118/76';
+      document.getElementById('fc').value = '70';
+      document.getElementById('fr').value = '16';
+      document.getElementById('satO2').value = '99';
+      document.getElementById('temp').value = '36.6';
+      document.getElementById('glicemia').value = '92';
+      document.getElementById('glasgow').value = '15/15';
+
+      document.getElementById('efGeneral').value = 'Buenas condiciones generales, afebril, hidratado, eupneico.';
+      document.getElementById('efPiel').value = 'Normocoloreada, normohidratada, sin lesiones.';
+      document.getElementById('efCabeza').value = 'Normocéfalo, pupilas isocóricas normorreactivas, CAE y orofaringe indemnes.';
+      document.getElementById('efCardiopulmonar').value = 'Tórax simétrico, murmullo vesicular audible bilateral sin agregados. Ruidos cardíacos rítmicos, normofonéticos, sin soplos.';
+      document.getElementById('efAbdomen').value = 'Plano, blando, depresible, no doloroso, RHA presentes.';
+      document.getElementById('efMiembros').value = 'Simétricos, eutróficos, arcos de movilidad conservados, sin edema.';
+      document.getElementById('efNeurologico').value = 'Vigil, orientado en tiempo, espacio y persona, fuerza muscular 5/5.';
+      document.getElementById('efOtros').value = 'Columna vertebral centrada, sin dolor a la palpación de apófisis espinosas.';
+
+      document.getElementById('impresionDiagnostica').value = '1. Paciente clínicamente sano al momento de la evaluación (Z00.0 - Examen médico general).';
+      document.getElementById('comentarios').value = 'Apto para desempeñar sus funciones habituales sin restricciones. Se recomienda mantener hábitos saludables, pausas activas e hidratación adecuada durante la jornada laboral.';
+      document.getElementById('nombreMedico').value = 'Dr. Médico Ocupacional - Insularmed';
+
+      const firmaDemoSvg = "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="260" height="75" viewBox="0 0 260 75">
+          <path d="M25,52 C42,14 58,60 78,28 C94,12 108,52 135,34 C155,22 175,45 215,36 M45,60 L195,54" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="135" y="10" width="115" height="48" rx="4" fill="none" stroke="#0b4f8a" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="192" y="25" font-family="Arial" font-size="8" font-weight="bold" fill="#0b4f8a" text-anchor="middle">INSULARMED</text>
+          <text x="192" y="36" font-family="Arial" font-size="7" fill="#0b4f8a" text-anchor="middle">Médico Ocupacional</text>
+          <text x="192" y="47" font-family="Arial" font-size="6.5" fill="#4b5563" text-anchor="middle">MPPS: 00000 • CM: 0000</text>
+        </svg>
+      `);
+      mostrarImagenFirmaMedico(firmaDemoSvg);
+      dibujarFirmaDemoPaciente();
+    }
+
+    function limpiarFormulario() {
+      const inputs = document.querySelectorAll('#historiaMedicaForm input:not([type="file"]), #historiaMedicaForm textarea, #historiaMedicaForm select');
+      inputs.forEach(el => {
+        el.value = '';
+      });
+      quitarImagenFirmaMedico();
+      limpiarFirma('canvasPaciente', 'phPaciente');
+      setFechaHoraActual();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insularmed SST | Portal de Historias y Formatos Médicos</title>
+  
+  <!-- Tailwind CSS para diseño responsivo y moderno -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Tipografías Google Fonts: Inter y Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Iconos Lucide Icons para simbología médica limpia -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Configuración de colores corporativos de Insularmed en Tailwind -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            insular: {
+              navy: '#0B2545',      // Azul Marino Profundo
+              blue: '#13315C',      // Azul Corporativo Secundario
+              clinical: '#0077B6',  // Azul Clínico
+              sky: '#0096C7',       // Azul Claro Acento
+              emerald: '#00A896',   // Verde Salud / Esmeralda
+              mint: '#2EC4B6',      // Verde Menta Suave
+              bg: '#F4F7FA',        // Gris Clínico de Fondo
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Animaciones suaves y detalles visuales corporativos */
+    body {
+      background-color: #F4F7FA;
+      color: #0B2545;
+    }
+    .card-hover {
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .card-hover:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(11, 37, 69, 0.08), 0 8px 10px -6px rgba(0, 119, 182, 0.06);
+    }
+    .bg-medical-pattern {
+      background-color: #0B2545;
+      background-image: radial-gradient(rgba(46, 196, 182, 0.14) 1px, transparent 1px),
+                        radial-gradient(rgba(0, 150, 199, 0.12) 1px, #0B2545 1px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col selection:bg-insular-emerald selection:text-white">
+
+  <!-- =====================================================================
+       1. PANTALLA DE CONTROL DE ACCESO (LOGIN SCREEN)
+       ===================================================================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-medical-pattern p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-auto">
+      
+      <!-- Franja superior corporativa -->
+      <div class="h-2 bg-gradient-to-r from-insular-navy via-insular-clinical to-insular-emerald"></div>
+      
+      <div class="p-6 sm:p-8">
+        <!-- Logo de Insularmed SST con Fallback automático si la imagen local aún no existe -->
+        <div class="flex flex-col items-center justify-center text-center mb-6">
+          <div class="mb-3 flex items-center justify-center min-h-[72px]">
+            <!-- RUTA DEL LOGO EN LA MISMA CARPETA QUE INDEX.HTML -->
+            <img 
+              src="Insularmed_SST.png" 
+              alt="Logo Insularmed SST" 
+              class="max-h-20 w-auto object-contain"
+              onerror="this.style.display='none'; document.getElementById('login-logo-fallback').classList.remove('hidden');"
+            >
+            <!-- Respaldo visual elegante si Insularmed_SST.png no se encuentra -->
+            <div id="login-logo-fallback" class="hidden flex items-center gap-3 px-4 py-2.5 rounded-xl bg-insular-bg border border-slate-200/80">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-insular-navy to-insular-clinical flex items-center justify-center text-white shadow-md">
+                <i data-lucide="shield-plus" class="w-6 h-6 text-insular-mint"></i>
+              </div>
+              <div class="text-left">
+                <span class="block font-display font-extrabold text-xl tracking-tight text-insular-navy leading-none">INSULARMED</span>
+                <span class="block text-[11px] font-bold tracking-widest text-insular-emerald uppercase mt-1">Salud y Seguridad Laboral</span>
+              </div>
+            </div>
+          </div>
+          
+          <h1 class="font-display text-xl sm:text-2xl font-bold text-insular-navy">Portal Médico y SST</h1>
+          <p class="text-sm text-slate-500 mt-1">Ingrese sus credenciales autorizadas para acceder a los formatos clínicos</p>
+        </div>
+
+        <!-- Mensaje de error de autenticación -->
+        <div id="login-error" class="hidden mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-red-700 text-sm">
+          <i data-lucide="alert-circle" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
+          <span id="login-error-text">Usuario o contraseña incorrectos. Verifique e intente nuevamente.</span>
+        </div>
+
+        <!-- Formulario de inicio de sesión -->
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Usuario o Código Médico</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i data-lucide="user-check" class="w-5 h-5"></i>
+              </span>
+              <input 
+                type="text" 
+                id="username" 
+                name="username" 
+                required 
+                autocomplete="username"
+                placeholder="Ej. admin o insularmed"
+                class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-insular-navy placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-insular-clinical focus:border-transparent focus:bg-white transition"
+              >
+            </div>
+          </div>
+
+          <div>
+            <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Contraseña de Acceso</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i data-lucide="lock" class="w-5 h-5"></i>
+              </span>
+              <input 
+                type="password" 
+                id="password" 
+                name="password" 
+                required 
+                autocomplete="current-password"
+                placeholder="••••••••••••"
+                class="w-full pl-11 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-insular-navy placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-insular-clinical focus:border-transparent focus:bg-white transition"
+              >
+              <button 
+                type="button" 
+                id="toggle-password" 
+                title="Mostrar u ocultar contraseña"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-insular-clinical transition"
+              >
+                <i data-lucide="eye" class="w-5 h-5" id="eye-icon"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="remember-me" checked class="w-4 h-4 rounded border-slate-300 text-insular-clinical focus:ring-insular-clinical">
+              <span class="text-xs font-medium text-slate-600">Mantener sesión activa</span>
+            </label>
+            <button type="button" id="demo-fill-btn" class="text-xs font-semibold text-insular-clinical hover:text-insular-emerald transition flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Acceso Rápido Demo
+            </button>
+          </div>
+
+          <button 
+            type="submit" 
+            class="w-full py-3.5 px-4 bg-gradient-to-r from-insular-navy to-insular-clinical hover:from-insular-blue hover:to-insular-sky text-white font-semibold rounded-xl shadow-lg shadow-insular-clinical/25 transition duration-200 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Ingresar al Portal Clínico</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <!-- Nota discreta con credenciales de prueba -->
+        <div class="mt-6 pt-4 border-t border-slate-100">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 text-xs text-slate-600 flex items-start gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 text-insular-emerald shrink-0 mt-0.5"></i>
+            <div>
+              <p class="font-semibold text-insular-navy">Credenciales de demostración:</p>
+              <p class="mt-0.5">Usuario: <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-insular-clinical font-semibold">insularmed</code> &bull; Clave: <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-insular-clinical font-semibold">1234</code></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================================
+       2. PANEL PRINCIPAL DEL PORTAL MÉDICO (OCULTO HASTA INICIAR SESIÓN)
+       ===================================================================== -->
+  <div id="main-portal" class="hidden flex-1 flex flex-col">
+    
+    <!-- Barra de Navegación Superior -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-20 gap-4">
+          
+          <!-- Logo Corporativo en Header -->
+          <div class="flex items-center gap-3.5">
+            <!-- RUTA DEL LOGO EN LA MISMA CARPETA QUE INDEX.HTML -->
+            <img 
+              src="Insularmed_SST.png" 
+              alt="Logo Insularmed SST" 
+              class="h-12 sm:h-14 w-auto object-contain"
+              onerror="this.style.display='none'; document.getElementById('header-logo-fallback').classList.remove('hidden');"
+            >
+            <!-- Respaldo visual si la imagen local Insularmed_SST.png aún no está en la carpeta -->
+            <div id="header-logo-fallback" class="hidden flex items-center gap-3">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-insular-navy to-insular-clinical flex items-center justify-center text-white shadow-sm">
+                <i data-lucide="heart-pulse" class="w-6 h-6 text-insular-mint"></i>
+              </div>
+              <div>
+                <span class="block font-display font-extrabold text-lg sm:text-xl tracking-tight text-insular-navy leading-none">INSULARMED</span>
+                <span class="block text-[10px] sm:text-[11px] font-bold tracking-widest text-insular-emerald uppercase mt-0.5">Salud y Seguridad en el Trabajo</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Perfil de usuario activo y Botón Cerrar Sesión -->
+          <div class="flex items-center gap-3 sm:gap-4">
+            <div class="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-insular-bg border border-slate-200/80">
+              <span class="w-2.5 h-2.5 rounded-full bg-insular-emerald animate-pulse"></span>
+              <span class="text-xs font-medium text-slate-600">Sesión: <strong id="active-user-label" class="text-insular-navy">Especialista Médico</strong></span>
+            </div>
+
+            <button 
+              id="btn-route-guide" 
+              type="button"
+              title="Ver guía para enlazar archivos HTML/PDF"
+              class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-insular-navy text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <i data-lucide="folder-cog" class="w-4 h-4 text-insular-clinical"></i>
+              <span class="hidden sm:inline">Configurar Rutas</span>
+            </button>
+
+            <button 
+              id="logout-btn" 
+              type="button"
+              class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200/70 text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
+            >
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Cerrar Sesión</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Banner / Hero Clínico -->
+    <section class="bg-gradient-to-r from-insular-navy via-insular-blue to-insular-clinical text-white py-8 sm:py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <div class="absolute right-0 top-0 opacity-10 pointer-events-none transform translate-x-1/4 -translate-y-1/4">
+        <i data-lucide="stethoscope" class="w-80 h-80"></i>
+      </div>
+      <div class="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-insular-mint text-xs font-semibold mb-3">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Sistema Centralizado de Formatos Clínicos</span>
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight">Directorio de Historias y Constancias Médicas</h2>
+          <p class="text-slate-200 text-sm sm:text-base mt-1.5 max-w-2xl">
+            Seleccione el formato clínico, evaluación ocupacional, constancia o récipe que desea gestionar. Utilice el buscador o los filtros por especialidad.
+          </p>
+        </div>
+
+        <!-- Estadística rápida -->
+        <div class="flex items-center gap-3 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 self-start lg:self-center">
+          <div class="w-11 h-11 rounded-xl bg-insular-emerald/20 border border-insular-mint/30 flex items-center justify-center text-insular-mint">
+            <i data-lucide="file-stack" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="block text-2xl font-display font-bold leading-none" id="visible-count">12</span>
+            <span class="text-xs text-slate-200 font-medium">Formatos Disponibles</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contenedor Principal: Buscador, Filtros y Grid de Tarjetas -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      
+      <!-- Barra de Herramientas: Búsqueda en tiempo real y Filtros por Categoría -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 mb-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        
+        <!-- Campo de búsqueda -->
+        <div class="relative flex-1 max-w-md">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+            <i data-lucide="search" class="w-5 h-5"></i>
+          </span>
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Buscar historia, constancia o récipe..." 
+            class="w-full pl-11 pr-10 py-2.5 bg-insular-bg border border-slate-200 rounded-xl text-sm text-insular-navy placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-insular-clinical focus:bg-white transition"
+          >
+          <button 
+            id="clear-search" 
+            type="button" 
+            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+            title="Limpiar búsqueda"
+          >
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Botones de Filtro por Categoría -->
+        <div class="flex flex-wrap items-center gap-2" id="category-filters">
+          <button type="button" data-filter="all" class="filter-btn active px-3.5 py-2 rounded-xl text-xs font-semibold bg-insular-navy text-white shadow-sm transition cursor-pointer">
+            Todos (12)
+          </button>
+          <button type="button" data-filter="ocupacional" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+            Medicina Ocupacional (6)
+          </button>
+          <button type="button" data-filter="general" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+            Medicina General y Pediatría (2)
+          </button>
+          <button type="button" data-filter="documentos" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+            Constancias y Récipes (4)
+          </button>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           GRID DE LAS 12 TARJETAS DE FORMATOS MÉDICOS
+           NOTA PARA EL ADMINISTRADOR:
+           Para enlazar cada tarjeta a su archivo real (ej. 'ingreso.html'),
+           modifica tanto el atributo `href` como `data-card-route` en cada <a>.
+           =================================================================== -->
+      <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <!-- TARJETA 1: Historia Médica General -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="general" data-title="Historia Médica General">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-insular-clinical group-hover:bg-insular-clinical group-hover:text-white transition-colors">
+                <i data-lucide="stethoscope" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-sky-50 text-insular-clinical border border-sky-100">
+                Medicina General
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Historia Médica General
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Evaluación clínica integral de atención primaria, anamnesis completa, examen físico por sistemas, diagnóstico y plan terapéutico.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate" title=""></span>
+            <a 
+              href="historia-general.html" 
+              data-card-title="Historia Médica General"
+              data-card-route="historia-general.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 2: Historia Médica Ocupacional Ingreso -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="ocupacional" data-title="Historia Médica Ocupacional Ingreso">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-insular-emerald group-hover:bg-insular-emerald group-hover:text-white transition-colors">
+                <i data-lucide="user-plus" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-insular-emerald border border-teal-100">
+                SST &bull; Ingreso
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Historia Médica Ocupacional Ingreso
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Evaluación médica pre-empleo para determinar las condiciones de salud del trabajador antes de asumir riesgos inherentes al cargo.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate"></span>
+            <a 
+              href="ocupacional-ingreso.html" 
+              data-card-title="Historia Médica Ocupacional Ingreso"
+              data-card-route="ocupacional-ingreso.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 3: Historia Ocupacional Periódica -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="ocupacional" data-title="Historia Ocupacional Periódica">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-insular-emerald group-hover:bg-insular-emerald group-hover:text-white transition-colors">
+                <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-insular-emerald border border-teal-100">
+                SST &bull; Periódica
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Historia Ocupacional Periódica
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Vigilancia epidemiológica anual o programada para monitorear la salud del trabajador expuesto a factores de riesgo laboral.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate"></span>
+            <a 
+              href="ocupacional-periodica.html" 
+              data-card-title="Historia Ocupacional Periódica"
+              data-card-route="ocupacional-periodica.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 4: Historia Médica Ocupacional Pre Vacacional -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="ocupacional" data-title="Historia Médica Ocupacional Pre Vacacional">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-insular-emerald group-hover:bg-insular-emerald group-hover:text-white transition-colors">
+                <i data-lucide="calendar-arrow-up" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-insular-emerald border border-teal-100">
+                SST &bull; Pre Vacacional
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Historia Médica Ocupacional Pre Vacacional
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Control clínico preventivo realizado previo al disfrute del período vacacional anual para documentar el estado físico del trabajador.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate"></span>
+            <a 
+              href="ocupacional-prevacacional.html" 
+              data-card-title="Historia Médica Ocupacional Pre Vacacional"
+              data-card-route="ocupacional-prevacacional.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 5: Historia Médica Ocupacional Post Vacacional -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="ocupacional" data-title="Historia Médica Ocupacional Post Vacacional">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-insular-emerald group-hover:bg-insular-emerald group-hover:text-white transition-colors">
+                <i data-lucide="calendar-check-2" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-insular-emerald border border-teal-100">
+                SST &bull; Post Vacacional
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Historia Médica Ocupacional Post Vacacional
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Valoración médica al culminar el descanso vacacional para verificar condiciones óptimas antes de retomar las labores habituales.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate">x</span>
+            <a 
+              href="ocupacional-postvacacional.html" 
+              data-card-title="Historia Médica Ocupacional Post Vacacional"
+              data-card-route="ocupacional-postvacacional.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 6: Historia Médica Ocupacional Egreso -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="ocupacional" data-title="Historia Médica Ocupacional Egreso">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-insular-emerald group-hover:bg-insular-emerald group-hover:text-white transition-colors">
+                <i data-lucide="user-minus" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-insular-emerald border border-teal-100">
+                SST &bull; Egreso
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Historia Médica Ocupacional Egreso
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Examen médico de retiro laboral que certifica las condiciones de salud del trabajador al finalizar su relación contractual.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate"></span>
+            <a 
+              href="ocupacional-egreso.html" 
+              data-card-title="Historia Médica Ocupacional Egreso"
+              data-card-route="ocupacional-egreso.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 7: Historia Médica Ocupacional Reingreso -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="ocupacional" data-title="Historia Médica Ocupacional Reingreso">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-insular-emerald group-hover:bg-insular-emerald group-hover:text-white transition-colors">
+                <i data-lucide="user-check" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-insular-emerald border border-teal-100">
+                SST &bull; Reingreso
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Historia Médica Ocupacional Reingreso
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Evaluación clínica posterior a reposo médico prolongado, accidente laboral o enfermedad ocupacional para reincorporación segura.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate">x</span>
+            <a 
+              href="ocupacional-reingreso.html" 
+              data-card-title="Historia Médica Ocupacional Reingreso"
+              data-card-route="ocupacional-reingreso.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 8: Constancia de Aptitud -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="documentos" data-title="Constancia de Aptitud">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-insular-blue group-hover:bg-insular-blue group-hover:text-white transition-colors">
+                <i data-lucide="file-badge-2" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-insular-blue border border-indigo-100">
+                Certificación SST
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Constancia de Aptitud
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Documento oficial de aptitud médica laboral (Apto, Apto con restricciones o No Apto) emitido conforme a normativa LOPCYMAT.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate"></span>
+            <a 
+              href="constancia-aptitud.html" 
+              data-card-title="Constancia de Aptitud"
+              data-card-route="constancia-aptitud.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 9: Constancia de Niño Sano -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="general" data-title="Constancia de Niño Sano">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-insular-sky group-hover:bg-insular-sky group-hover:text-white transition-colors">
+                <i data-lucide="baby" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-sky-50 text-insular-sky border border-sky-100">
+                Pediatría
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Constancia de Niño Sano
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Certificado pediátrico de control de crecimiento, desarrollo psicomotor, inmunizaciones y estado general de salud infantil.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate">constancia-nino-sano.html</span>
+            <a 
+              href="constancia-nino-sano.html" 
+              data-card-title="Constancia de Niño Sano"
+              data-card-route="constancia-nino-sano.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 10: Récipes -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="documentos" data-title="Récipes">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-insular-blue group-hover:bg-insular-blue group-hover:text-white transition-colors">
+                <i data-lucide="pill" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-insular-blue border border-indigo-100">
+                Prescripción
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Récipes
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Formato corporativo de récipe médico e indicaciones farmacológicas con posología detallada, sello y firma del especialista.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate"></span>
+            <a 
+              href="recipes-medicos.html" 
+              data-card-title="Récipes"
+              data-card-route="recipes-medicos.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 11: Informe Médico / Reposo (Tarjeta Adicional 1) -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="documentos" data-title="Informe Médico y Constancia de Reposo">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-insular-blue group-hover:bg-insular-blue group-hover:text-white transition-colors">
+                <i data-lucide="file-text" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-insular-blue border border-indigo-100">
+                Informe / Reposo
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Informe Médico / Reposo
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Emisión de informe clínico detallado, diagnóstico médico, justificación de asistencia o constancia de reposo laboral.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate">informe-reposo.html</span>
+            <a 
+              href="informe-reposo.html" 
+              data-card-title="Informe Médico / Reposo"
+              data-card-route="informe-reposo.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 12: Orden de Laboratorio y Paraclínicos (Tarjeta Adicional 2) -->
+        <article class="format-card card-hover bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col justify-between group" data-category="documentos" data-title="Orden de Laboratorio y Paraclínicos">
+          <div>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-insular-blue group-hover:bg-insular-blue group-hover:text-white transition-colors">
+                <i data-lucide="flask-conical" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-insular-blue border border-indigo-100">
+                Paraclínicos
+              </span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-insular-navy group-hover:text-insular-clinical transition-colors">
+              Orden de Laboratorio y Paraclínicos
+            </h3>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              Solicitud formal de perfiles de laboratorio clínico, rayos X, audiometría, espirometría y estudios complementarios.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-slate-400 truncate">orden-paraclinicos.html</span>
+            <a 
+              href="orden-paraclinicos.html" 
+              data-card-title="Orden de Laboratorio y Paraclínicos"
+              data-card-route="orden-paraclinicos.html"
+              class="card-action-link inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-insular-navy hover:bg-insular-clinical text-white text-xs font-semibold transition shadow-sm"
+            >
+              <span>Abrir Formato</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- Mensaje cuando no hay resultados en la búsqueda -->
+      <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center my-6">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="search-x" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-display text-lg font-bold text-insular-navy">No se encontraron formatos</h3>
+        <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          No hay coincidencias con el término buscado. Intente con otras palabras clave o restablezca los filtros.
+        </p>
+        <button id="reset-filters-btn" type="button" class="mt-4 px-4 py-2 rounded-xl bg-insular-clinical text-white text-xs font-semibold hover:bg-insular-navy transition cursor-pointer">
+          Mostrar todos los formatos
+        </button>
+      </div>
+
+    </main>
+
+    <!-- Pie de Página Corporativo -->
+    <footer class="bg-white border-t border-slate-200/80 py-6 px-4 sm:px-6 lg:px-8 mt-auto">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div class="flex items-center gap-2">
+          <span class="font-display font-bold text-insular-navy">INSULARMED SST</span>
+          <span>&bull;</span>
+          <span>Gestión de Salud y Seguridad en el Trabajo</span>
+        </div>
+        <p>&copy; 2026 Insularmed. Todos los derechos reservados. Uso exclusivo para personal médico autorizado.</p>
+      </div>
+    </footer>
+  </div>
+
+
+  <!-- =====================================================================
+       3. MODAL INFORMATIVO / VISTA PREVIA DE ENLACE DE ARCHIVO
+       (Se muestra si el archivo destino aún no existe o para confirmar la ruta)
+       ===================================================================== -->
+  <div id="route-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-insular-navy/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 bg-insular-bg border-b border-slate-200/80 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-insular-clinical/10 text-insular-clinical flex items-center justify-center">
+            <i data-lucide="file-code-2" class="w-4 h-4"></i>
+          </div>
+          <h3 class="font-display font-bold text-insular-navy text-base" id="modal-title">Enlace del Formato</h3>
+        </div>
+        <button type="button" id="close-modal-btn" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-600 leading-relaxed" id="modal-description">
+          Este botón está configurado para abrir el archivo local correspondiente en su carpeta de proyecto.
+        </p>
+
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Archivo Destino Configurado:</span>
+          <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200">
+            <code id="modal-route-code" class="text-xs font-mono font-semibold text-insular-clinical">historia-general.html</code>
+            <button type="button" id="copy-route-btn" class="text-xs font-semibold text-slate-500 hover:text-insular-navy flex items-center gap-1 cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span id="copy-route-text">Copiar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-teal-50/70 border border-teal-200/70 rounded-xl p-3.5 text-xs text-teal-900 flex items-start gap-2.5">
+          <i data-lucide="lightbulb" class="w-4 h-4 text-insular-emerald shrink-0 mt-0.5"></i>
+          <div>
+            <strong>Nota de implementación:</strong> Coloque el archivo <span id="modal-route-inline" class="font-mono font-semibold"></span> en la misma carpeta que este <code class="font-mono">index.html</code> (o edite el atributo <code class="font-mono">href</code> de la tarjeta) para que abra directamente.
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end gap-3">
+        <button type="button" id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+          Cerrar
+        </button>
+        <a id="modal-direct-open" href="#" target="_blank" class="px-4 py-2 rounded-xl bg-insular-clinical hover:bg-insular-navy text-white text-xs font-semibold transition flex items-center gap-1.5">
+          <span>Intentar abrir enlace directo</span>
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================================
+       4. LÓGICA JAVASCRIPT (CONTROL DE ACCESO, FILTROS Y GESTIÓN DE RUTAS)
+       ===================================================================== -->
+  <script>
+    // Inicializar iconos Lucide
+    lucide.createIcons();
+
+    /**
+     * CONFIGURACIÓN DE CREDENCIALES DE ACCESO
+     * Puedes agregar o modificar usuarios y contraseñas aquí fácilmente.
+     */
+    const CREDENCIALES_AUTORIZADAS = [
+      { user: 'admin', pass: 'insularmed2026', nombre: 'Lcdo. Esp. Emiluis Lárez' },
+      { user: 'mariaD', pass: 'Ocup2026*', nombre: 'Dra. María Dagher' },
+      { user: 'insularmed', pass: '1234', nombre: 'Personal Clínico' }
+    ];
+
+    // Referencias al DOM
+    const loginScreen = document.getElementById('login-screen');
+    const mainPortal = document.getElementById('main-portal');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const togglePasswordBtn = document.getElementById('toggle-password');
+    const demoFillBtn = document.getElementById('demo-fill-btn');
+    const rememberMeCheckbox = document.getElementById('remember-me');
+    const logoutBtn = document.getElementById('logout-btn');
+    const activeUserLabel = document.getElementById('active-user-label');
+
+    // Verificar si ya existe una sesión guardada
+    function verificarSesion() {
+      const savedUser = localStorage.getItem('insularmed_session') || sessionStorage.getItem('insularmed_session');
+      if (savedUser) {
+        mostrarPortal(savedUser);
+      }
+    }
+
+    // Mostrar el portal principal y ocultar el login
+    function mostrarPortal(nombreUsuario) {
+      activeUserLabel.textContent = nombreUsuario;
+      loginScreen.classList.add('hidden');
+      mainPortal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // Manejar envío del formulario de login
+    loginForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const userVal = usernameInput.value.trim().toLowerCase();
+      const passVal = passwordInput.value.trim();
+
+      const usuarioValido = CREDENCIALES_AUTORIZADAS.find(
+        cred => cred.user.toLowerCase() === userVal && cred.pass === passVal
+      );
+
+      if (usuarioValido) {
+        loginError.classList.add('hidden');
+        if (rememberMeCheckbox.checked) {
+          localStorage.setItem('insularmed_session', usuarioValido.nombre);
+        } else {
+          sessionStorage.setItem('insularmed_session', usuarioValido.nombre);
+        }
+        mostrarPortal(usuarioValido.nombre);
+      } else {
+        loginError.classList.remove('hidden');
+        passwordInput.value = '';
+        passwordInput.focus();
+      }
+    });
+
+    // Botón de acceso rápido demo
+    demoFillBtn.addEventListener('click', function() {
+      usernameInput.value = 'insularmed';
+      passwordInput.value = '1234';
+      loginError.classList.add('hidden');
+    });
+
+    // Mostrar / Ocultar contraseña
+    togglePasswordBtn.addEventListener('click', function() {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      const icon = document.getElementById('eye-icon');
+      icon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+      lucide.createIcons();
+    });
+
+    // Cerrar sesión
+    logoutBtn.addEventListener('click', function() {
+      localStorage.removeItem('insularmed_session');
+      sessionStorage.removeItem('insularmed_session');
+      usernameInput.value = '';
+      passwordInput.value = '';
+      mainPortal.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+    });
+
+
+    /**
+     * BÚSQUEDA EN TIEMPO REAL Y FILTROS POR CATEGORÍA
+     */
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.format-card');
+    const emptyState = document.getElementById('empty-state');
+    const visibleCountEl = document.getElementById('visible-count');
+    const resetFiltersBtn = document.getElementById('reset-filters-btn');
+
+    let currentCategory = 'all';
+    let currentSearch = '';
+
+    function filtrarTarjetas() {
+      let visibles = 0;
+
+      cards.forEach(card => {
+        const category = card.getAttribute('data-category');
+        const title = card.getAttribute('data-title').toLowerCase();
+        const textContent = card.textContent.toLowerCase();
+
+        const matchesCategory = (currentCategory === 'all') || (category === currentCategory);
+        const matchesSearch = title.includes(currentSearch) || textContent.includes(currentSearch);
+
+        if (matchesCategory && matchesSearch) {
+          card.classList.remove('hidden');
+          visibles++;
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      visibleCountEl.textContent = visibles;
+
+      if (visibles === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+    }
+
+    // Evento al escribir en el buscador
+    searchInput.addEventListener('input', function() {
+      currentSearch = this.value.trim().toLowerCase();
+      if (currentSearch.length > 0) {
+        clearSearchBtn.classList.remove('hidden');
+      } else {
+        clearSearchBtn.classList.add('hidden');
+      }
+      filtrarTarjetas();
+    });
+
+    // Limpiar buscador
+    clearSearchBtn.addEventListener('click', function() {
+      searchInput.value = '';
+      currentSearch = '';
+      clearSearchBtn.classList.add('hidden');
+      filtrarTarjetas();
+      searchInput.focus();
+    });
+
+    // Evento en los botones de categoría
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', function() {
+        filterBtns.forEach(b => {
+          b.classList.remove('bg-insular-navy', 'text-white', 'shadow-sm');
+          b.classList.add('bg-slate-100', 'text-slate-600');
+        });
+        this.classList.remove('bg-slate-100', 'text-slate-600');
+        this.classList.add('bg-insular-navy', 'text-white', 'shadow-sm');
+
+        currentCategory = this.getAttribute('data-filter');
+        filtrarTarjetas();
+      });
+    });
+
+    // Restablecer filtros desde el estado vacío
+    resetFiltersBtn.addEventListener('click', function() {
+      searchInput.value = '';
+      currentSearch = '';
+      clearSearchBtn.classList.add('hidden');
+      filterBtns[0].click();
+    });
+
+
+    /**
+     * GESTIÓN INTELIGENTE DE ENLACES DE TARJETAS Y MODAL DE CONFIGURACIÓN
+     */
+    const routeModal = document.getElementById('route-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDescription = document.getElementById('modal-description');
+    const modalRouteCode = document.getElementById('modal-route-code');
+    const modalRouteInline = document.getElementById('modal-route-inline');
+    const modalDirectOpen = document.getElementById('modal-direct-open');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const modalCancelBtn = document.getElementById('modal-cancel-btn');
+    const copyRouteBtn = document.getElementById('copy-route-btn');
+    const copyRouteText = document.getElementById('copy-route-text');
+    const btnRouteGuide = document.getElementById('btn-route-guide');
+
+    function abrirModalRuta(titulo, ruta, esGuiaGeneral = false) {
+      modalTitle.textContent = titulo;
+      if (esGuiaGeneral) {
+        modalDescription.textContent = 'Cada tarjeta está vinculada a un archivo HTML independiente en la misma carpeta que este portal (index.html). Puede editar los nombres de archivo directamente en el código HTML.';
+        modalRouteCode.textContent = 'Insularmed_SST.png + 12 archivos .html';
+        modalRouteInline.textContent = 'correspondiente';
+        modalDirectOpen.classList.add('hidden');
+      } else {
+        modalDescription.textContent = `Ha seleccionado "${titulo}". Si ya colocó el archivo en su carpeta local, puede abrirlo directamente o verificar la ruta configurada:`;
+        modalRouteCode.textContent = ruta;
+        modalRouteInline.textContent = ruta;
+        modalDirectOpen.href = ruta;
+        modalDirectOpen.classList.remove('hidden');
+      }
+      routeModal.classList.remove('hidden');
+    }
+
+    function cerrarModalRuta() {
+      routeModal.classList.add('hidden');
+      copyRouteText.textContent = 'Copiar';
+    }
+
+    // Interceptar clic en tarjetas para verificar si estamos en entorno de vista previa o archivo local
+    document.querySelectorAll('.card-action-link').forEach(link => {
+      link.addEventListener('click', function(e) {
+        const titulo = this.getAttribute('data-card-title');
+        const ruta = this.getAttribute('data-card-route');
+        
+        if (window.location.protocol === 'about:' || window.location.protocol === 'blob:') {
+          e.preventDefault();
+          abrirModalRuta(titulo, ruta, false);
+        }
+      });
+    });
+
+    btnRouteGuide.addEventListener('click', function() {
+      abrirModalRuta('Guía de Rutas y Archivos Locales', '', true);
+    });
+
+    closeModalBtn.addEventListener('click', cerrarModalRuta);
+    modalCancelBtn.addEventListener('click', cerrarModalRuta);
+    routeModal.addEventListener('click', function(e) {
+      if (e.target === routeModal) cerrarModalRuta();
+    });
+
+    copyRouteBtn.addEventListener('click', function() {
+      const tempInput = document.createElement('input');
+      tempInput.value = modalRouteCode.textContent;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      
+      copyRouteText.textContent = '¡Copiado!';
+      setTimeout(() => {
+        copyRouteText.textContent = 'Copiar';
+      }, 2000);
+    });
+
+    // Inicializar estado de sesión al cargar la página
+    verificarSesion();
+  </script>
+</body>
+</html>

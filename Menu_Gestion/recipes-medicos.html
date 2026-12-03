@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Récipe e Indicaciones - Insularmed</title>
+  <style>
+    :root {
+      --insular-blue: #0b4f8a;
+      --insular-dark-blue: #073660;
+      --insular-light-blue: #eef5fc;
+      --insular-red: #d92b2b;
+      --insular-green: #198754;
+      --insular-yellow: #f59e0b;
+      --insular-gray: #4b5563;
+      --border-color: #cbd5e1;
+      --bg-page: #e2e8f0;
+      --text-main: #1e293b;
+      /* Hoja Carta Horizontal (US Letter Landscape: 11in x 8.5in) */
+      --letter-land-width: 279.4mm;
+      --letter-land-height: 215.9mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 11px;
+      line-height: 1.3;
+      padding-bottom: 30px;
+    }
+
+    /* Barra de control superior (No se imprime) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--insular-dark-blue);
+      color: #fff;
+      padding: 9px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-title {
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-code {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 5px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-demo { background-color: var(--insular-yellow); color: #111827; }
+    .btn-demo:hover { background-color: #d97706; color: #fff; }
+
+    .btn-clear { background-color: #64748b; color: #fff; }
+    .btn-clear:hover { background-color: #475569; }
+
+    .btn-print { background-color: var(--insular-green); color: #fff; }
+    .btn-print:hover { background-color: #157347; }
+
+    /* Hoja Carta Horizontal dividida en 2 talones (Récipe | Indicaciones) */
+    .landscape-sheet {
+      width: var(--letter-land-width);
+      min-height: var(--letter-land-height);
+      margin: 20px auto;
+      background: #ffffff;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .coupon-half {
+      padding: 8mm 9mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-top: 5px solid var(--insular-blue);
+      position: relative;
+    }
+
+    /* Línea punteada de corte en el centro */
+    .coupon-half:first-child {
+      border-right: 1px dashed #94a3b8;
+    }
+
+    /* Encabezado de cada talón: Logo Izquierda | Título "INSULARMED" Centrado | Contacto Derecha */
+    .coupon-header {
+      display: grid;
+      grid-template-columns: 95px 1fr 118px;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--insular-blue);
+      margin-bottom: 7px;
+    }
+
+    .logo-box {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .logo-box img {
+      max-width: 90px;
+      max-height: 44px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .logo-fallback {
+      display: none;
+      border: 1px dashed var(--insular-blue);
+      padding: 4px 6px;
+      border-radius: 4px;
+      color: var(--insular-blue);
+      font-weight: 700;
+      font-size: 9px;
+      text-align: center;
+    }
+
+    .brand-center {
+      text-align: center;
+    }
+
+    .brand-center h1 {
+      font-size: 16.5px;
+      font-weight: 900;
+      color: var(--insular-blue);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .brand-center span {
+      display: block;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--insular-gray);
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+
+    .contact-header {
+      text-align: right;
+      font-size: 8.2px;
+      color: var(--insular-dark-blue);
+      line-height: 1.28;
+    }
+
+    .contact-header .rif-tag {
+      font-weight: 800;
+      font-size: 9px;
+      color: var(--insular-blue);
+    }
+
+    .contact-header span {
+      display: block;
+      color: var(--insular-gray);
+      font-weight: 600;
+    }
+
+    /* Datos del Paciente y Clasificación */
+    .patient-box {
+      background: var(--insular-light-blue);
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 7px;
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 5px 6px;
+    }
+
+    .col-12 { grid-column: span 12; }
+    .col-7  { grid-column: span 7; }
+    .col-6  { grid-column: span 6; }
+    .col-5  { grid-column: span 5; }
+    .col-4  { grid-column: span 4; }
+    .col-3  { grid-column: span 3; }
+
+    .field-inline {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .field-inline label {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--insular-dark-blue);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 3px 5px;
+      font-family: inherit;
+      font-size: 10.5px;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--insular-blue);
+    }
+
+    .status-checks {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed #93c5fd;
+    }
+
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--insular-dark-blue);
+      cursor: pointer;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 12px;
+      height: 12px;
+      accent-color: var(--insular-blue);
+      cursor: pointer;
+    }
+
+    /* Cuerpo Principal (Récipe / Indicaciones) */
+    .rx-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+
+    .rx-banner {
+      background: var(--insular-blue);
+      color: #ffffff;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rx-banner .red-bar {
+      width: 24px;
+      height: 2.5px;
+      background: var(--insular-red);
+      border-radius: 2px;
+    }
+
+    .rx-textarea {
+      flex: 1;
+      width: 100%;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      resize: none;
+      background: #ffffff;
+    }
+
+    /* Bloque Inferior: Fecha, Firma y Pie de Dirección */
+    .bottom-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sign-date-row {
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .sig-pad-wrapper {
+      position: relative;
+      background: #fafafa;
+      border: 1px dashed #94a3b8;
+      border-radius: 3px;
+      height: 48px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .sig-pad-wrapper:hover {
+      background: var(--insular-light-blue);
+      border-color: var(--insular-blue);
+    }
+
+    .sig-upload-prompt {
+      font-size: 8.5px;
+      font-weight: 600;
+      color: var(--insular-blue);
+      text-align: center;
+      padding: 2px;
+    }
+
+    .preview-firma-img {
+      display: none;
+      max-width: 92%;
+      max-height: 44px;
+      object-fit: contain;
+    }
+
+    .sig-clear-btn {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 8px;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 2px;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .sig-clear-btn:hover {
+      background: var(--insular-red);
+      color: #fff;
+      border-color: var(--insular-red);
+    }
+
+    .signature-label {
+      border-top: 1px solid #334155;
+      margin-top: 3px;
+      padding-top: 2px;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--insular-dark-blue);
+      letter-spacing: 0.4px;
+    }
+
+    /* Pie Institucional con Atención Domiciliaria 24/7 y Dirección */
+    .coupon-footer {
+      border-top: 1.5px solid var(--insular-blue);
+      padding-top: 4px;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 8px;
+      color: var(--insular-gray);
+    }
+
+    .badge-247 {
+      background: var(--insular-red);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 8.5px;
+      padding: 3px 5px;
+      border-radius: 3px;
+      text-align: center;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+
+    .address-text {
+      line-height: 1.25;
+      font-weight: 600;
+      color: var(--insular-dark-blue);
+    }
+
+    /* Impresión estricta en Hoja Carta Horizontal (11" x 8.5") */
+    @page {
+      size: letter landscape;
+      margin: 5mm;
+    }
+
+    @media print {
+      html, body {
+        width: 279.4mm;
+        height: 215.9mm;
+        background: #ffffff;
+        margin: 0;
+        padding: 0;
+      }
+
+      .toolbar, .sig-clear-btn, .sig-upload-prompt {
+        display: none !important;
+      }
+
+      .landscape-sheet {
+        width: 100%;
+        min-height: 205mm;
+        height: 205mm;
+        margin: 0;
+        box-shadow: none;
+      }
+
+      input[type="text"], input[type="date"] {
+        background: transparent !important;
+        border: 1px solid #94a3b8 !important;
+        color: #000 !important;
+      }
+
+      .sig-pad-wrapper {
+        border: none !important;
+        background: transparent !important;
+      }
+
+      .rx-banner {
+        background-color: var(--insular-blue) !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .badge-247 {
+        background-color: var(--insular-red) !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .patient-box {
+        background-color: var(--insular-light-blue) !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    @media screen and (max-width: 1060px) {
+      .landscape-sheet {
+        width: 96%;
+        min-height: auto;
+        grid-template-columns: 1fr;
+      }
+      .coupon-half:first-child {
+        border-right: none;
+        border-bottom: 2px dashed #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Control Digital -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>INSULARMED • Récipe e Indicaciones Médicas</span>
+      <span class="badge-code">Carta Horizontal (11" × 8.5") • Sincronizado</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-demo" onclick="cargarDatosDemo()">Cargar Demo</button>
+      <button type="button" class="btn btn-clear" onclick="limpiarFormulario()">Limpiar Campos</button>
+      <button type="button" class="btn btn-print" onclick="window.print()">Imprimir / PDF Carta Horizontal</button>
+    </div>
+  </div>
+
+  <!-- Contenedor Carta Horizontal: Talón Izquierdo (Récipe) + Talón Derecho (Indicaciones) -->
+  <main class="landscape-sheet" id="recipeIndicacionesForm">
+
+    <!-- ==================== TALÓN IZQUIERDO: RÉCIPE ==================== -->
+    <section class="coupon-half">
+      <div>
+        <!-- Encabezado con Logo Izquierda y Título "INSULARMED" Centrado -->
+        <header class="coupon-header">
+          <div class="logo-box">
+            <img 
+              src="./logo-insularmed.png" 
+              alt="Logo Insularmed" 
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+            />
+            <div class="logo-fallback">LOGO</div>
+          </div>
+
+          <div class="brand-center">
+            <h1>INSULARMED</h1>
+            <span>Atención Médica Integral</span>
+          </div>
+
+          <div class="contact-header">
+            <div class="rif-tag">RIF J-50163787-3</div>
+            <span>0412-2067890</span>
+            <span>insularmedaps@gmail.com</span>
+            <span>@insularmed</span>
+          </div>
+        </header>
+
+        <!-- Datos del Paciente -->
+        <div class="patient-box">
+          <div class="grid-12">
+            <div class="field-inline col-12">
+              <label for="pacNombre1">Paciente:</label>
+              <input type="text" id="pacNombre1" oninput="sincronizarTexto('pacNombre1', 'pacNombre2')" placeholder="Nombres y apellidos del paciente" />
+            </div>
+            <div class="field-inline col-7">
+              <label for="pacCedula1">Cédula:</label>
+              <input type="text" id="pacCedula1" oninput="sincronizarTexto('pacCedula1', 'pacCedula2')" placeholder="V-00.000.000" />
+            </div>
+            <div class="field-inline col-5">
+              <label for="pacEdad1">Edad:</label>
+              <input type="text" id="pacEdad1" oninput="sincronizarTexto('pacEdad1', 'pacEdad2')" placeholder="Años" />
+            </div>
+          </div>
+
+          <div class="status-checks">
+            <label class="check-item"><input type="checkbox" id="chkAfiliado1" onchange="sincronizarCheck('chkAfiliado1', 'chkAfiliado2')" /> AFILIADO</label>
+            <label class="check-item"><input type="checkbox" id="chkNoAfiliado1" onchange="sincronizarCheck('chkNoAfiliado1', 'chkNoAfiliado2')" /> NO AFILIADO</label>
+            <label class="check-item"><input type="checkbox" id="chkControl1" onchange="sincronizarCheck('chkControl1', 'chkControl2')" /> CONTROL</label>
+            <label class="check-item"><input type="checkbox" id="chkEmergencia1" onchange="sincronizarCheck('chkEmergencia1', 'chkEmergencia2')" /> EMERGENCIA</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuerpo del Récipe -->
+      <div class="rx-body">
+        <div class="rx-banner">
+          <span>Récipe: (Rp/)</span>
+          <span class="red-bar"></span>
+        </div>
+        <textarea class="rx-textarea" id="textoRecipe" placeholder="Escriba aquí los medicamentos, concentración, presentación y cantidad a dispensar..."></textarea>
+      </div>
+
+      <!-- Pie: Fecha, Firma y Dirección -->
+      <div class="bottom-section">
+        <div class="sign-date-row">
+          <div class="field-inline">
+            <label for="fecha1">Fecha:</label>
+            <input type="date" id="fecha1" onchange="sincronizarTexto('fecha1', 'fecha2')" />
+          </div>
+
+          <div>
+            <input type="file" id="inputFirmaMedico" accept="image/*" style="display: none;" onchange="cargarImagenFirmaMedico(event)" />
+            <div class="sig-pad-wrapper" onclick="document.getElementById('inputFirmaMedico').click()">
+              <div class="sig-upload-prompt" id="promptFirma1">+ Insertar Firma y Sello del Médico</div>
+              <img id="previewFirma1" class="preview-firma-img" src="" alt="Firma y Sello" />
+              <button type="button" class="sig-clear-btn" id="btnQuitarFirma1" style="display: none;" onclick="quitarImagenFirmaMedico(event)">Quitar</button>
+            </div>
+            <div class="signature-label">FIRMA Y SELLO</div>
+          </div>
+        </div>
+
+        <footer class="coupon-footer">
+          <div class="badge-247">Atención médica<br>domiciliaria 24/7</div>
+          <div class="address-text">
+            Calle Fraternidad, Qta Gave Nro PB, sector Mundo Nuevo, El Pilar, Los Robles, Estado Nueva Esparta, Zona Postal 6307
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== TALÓN DERECHO: INDICACIONES ==================== -->
+    <section class="coupon-half">
+      <div>
+        <!-- Encabezado con Logo Izquierda y Título "INSULARMED" Centrado -->
+        <header class="coupon-header">
+          <div class="logo-box">
+            <img 
+              src="./logo-insularmed.png" 
+              alt="Logo Insularmed" 
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+            />
+            <div class="logo-fallback">LOGO</div>
+          </div>
+
+          <div class="brand-center">
+            <h1>INSULARMED</h1>
+            <span>Atención Médica Integral</span>
+          </div>
+
+          <div class="contact-header">
+            <div class="rif-tag">RIF J-50163787-3</div>
+            <span>0412-2067890</span>
+            <span>insularmedaps@gmail.com</span>
+            <span>@insularmed</span>
+          </div>
+        </header>
+
+        <!-- Datos del Paciente (Sincronizados) -->
+        <div class="patient-box">
+          <div class="grid-12">
+            <div class="field-inline col-12">
+              <label for="pacNombre2">Paciente:</label>
+              <input type="text" id="pacNombre2" oninput="sincronizarTexto('pacNombre2', 'pacNombre1')" placeholder="Nombres y apellidos del paciente" />
+            </div>
+            <div class="field-inline col-7">
+              <label for="pacCedula2">Cédula:</label>
+              <input type="text" id="pacCedula2" oninput="sincronizarTexto('pacCedula2', 'pacCedula1')" placeholder="V-00.000.000" />
+            </div>
+            <div class="field-inline col-5">
+              <label for="pacEdad2">Edad:</label>
+              <input type="text" id="pacEdad2" oninput="sincronizarTexto('pacEdad2', 'pacEdad1')" placeholder="Años" />
+            </div>
+          </div>
+
+          <div class="status-checks">
+            <label class="check-item"><input type="checkbox" id="chkAfiliado2" onchange="sincronizarCheck('chkAfiliado2', 'chkAfiliado1')" /> AFILIADO</label>
+            <label class="check-item"><input type="checkbox" id="chkNoAfiliado2" onchange="sincronizarCheck('chkNoAfiliado2', 'chkNoAfiliado1')" /> NO AFILIADO</label>
+            <label class="check-item"><input type="checkbox" id="chkControl2" onchange="sincronizarCheck('chkControl2', 'chkControl1')" /> CONTROL</label>
+            <label class="check-item"><input type="checkbox" id="chkEmergencia2" onchange="sincronizarCheck('chkEmergencia2', 'chkEmergencia1')" /> EMERGENCIA</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuerpo de Indicaciones -->
+      <div class="rx-body">
+        <div class="rx-banner">
+          <span>Indicaciones:</span>
+          <span class="red-bar"></span>
+        </div>
+        <textarea class="rx-textarea" id="textoIndicaciones" placeholder="Escriba aquí la posología, vía de administración, frecuencia, duración del tratamiento y medidas generales..."></textarea>
+      </div>
+
+      <!-- Pie: Fecha, Firma y Dirección -->
+      <div class="bottom-section">
+        <div class="sign-date-row">
+          <div class="field-inline">
+            <label for="fecha2">Fecha:</label>
+            <input type="date" id="fecha2" onchange="sincronizarTexto('fecha2', 'fecha1')" />
+          </div>
+
+          <div>
+            <div class="sig-pad-wrapper" onclick="document.getElementById('inputFirmaMedico').click()">
+              <div class="sig-upload-prompt" id="promptFirma2">+ Insertar Firma y Sello del Médico</div>
+              <img id="previewFirma2" class="preview-firma-img" src="" alt="Firma y Sello" />
+              <button type="button" class="sig-clear-btn" id="btnQuitarFirma2" style="display: none;" onclick="quitarImagenFirmaMedico(event)">Quitar</button>
+            </div>
+            <div class="signature-label">FIRMA Y SELLO</div>
+          </div>
+        </div>
+
+        <footer class="coupon-footer">
+          <div class="badge-247">Atención médica<br>domiciliaria 24/7</div>
+          <div class="address-text">
+            Calle Fraternidad, Qta Gave Nro PB, sector Mundo Nuevo, El Pilar, Los Robles, Estado Nueva Esparta, Zona Postal 6307
+          </div>
+        </footer>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      setFechaActual();
+    });
+
+    function setFechaActual() {
+      const hoy = new Date();
+      const yyyy = hoy.getFullYear();
+      const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+      const dd = String(hoy.getDate()).padStart(2, '0');
+      const fechaStr = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('fecha1').value = fechaStr;
+      document.getElementById('fecha2').value = fechaStr;
+    }
+
+    function sincronizarTexto(origenId, destinoId) {
+      document.getElementById(destinoId).value = document.getElementById(origenId).value;
+    }
+
+    function sincronizarCheck(origenId, destinoId) {
+      document.getElementById(destinoId).checked = document.getElementById(origenId).checked;
+    }
+
+    function cargarImagenFirmaMedico(event) {
+      const archivo = event.target.files[0];
+      if (!archivo) return;
+      const lector = new FileReader();
+      lector.onload = (e) => mostrarImagenFirmaAmbos(e.target.result);
+      lector.readAsDataURL(archivo);
+    }
+
+    function mostrarImagenFirmaAmbos(srcData) {
+      ['1', '2'].forEach(num => {
+        const preview = document.getElementById(`previewFirma${num}`);
+        const prompt = document.getElementById(`promptFirma${num}`);
+        const btnQuitar = document.getElementById(`btnQuitarFirma${num}`);
+        preview.src = srcData;
+        preview.style.display = 'block';
+        prompt.style.display = 'none';
+        btnQuitar.style.display = 'inline-block';
+      });
+    }
+
+    function quitarImagenFirmaMedico(event) {
+      if (event) event.stopPropagation();
+      document.getElementById('inputFirmaMedico').value = '';
+      ['1', '2'].forEach(num => {
+        const preview = document.getElementById(`previewFirma${num}`);
+        preview.src = '';
+        preview.style.display = 'none';
+        document.getElementById(`promptFirma${num}`).style.display = 'block';
+        document.getElementById(`btnQuitarFirma${num}`).style.display = 'none';
+      });
+    }
+
+    function cargarDatosDemo() {
+      setFechaActual();
+      document.getElementById('pacNombre1').value = 'Carmen Elena Rojas de Díaz';
+      document.getElementById('pacNombre2').value = 'Carmen Elena Rojas de Díaz';
+      document.getElementById('pacCedula1').value = 'V-14.582.390';
+      document.getElementById('pacCedula2').value = 'V-14.582.390';
+      document.getElementById('pacEdad1').value = '44 años';
+      document.getElementById('pacEdad2').value = '44 años';
+
+      document.getElementById('chkAfiliado1').checked = true;
+      document.getElementById('chkAfiliado2').checked = true;
+      document.getElementById('chkControl1').checked = true;
+      document.getElementById('chkControl2').checked = true;
+
+      document.getElementById('textoRecipe').value =
+        '1. Ibuprofeno 400 mg (Tabletas)\n    Caja x 10 tabletas.\n\n' +
+        '2. Omeprazol 20 mg (Cápsulas)\n    Blíster x 14 cápsulas.\n\n' +
+        '3. Complejo B + Vitamina C (Tabletas recubiertas)\n    Frasco x 30 tabletas.';
+
+      document.getElementById('textoIndicaciones').value =
+        '1. Ibuprofeno 400 mg:\n    Tomar 1 tableta vía oral cada 8 horas después de las comidas durante 5 días en caso de dolor.\n\n' +
+        '2. Omeprazol 20 mg:\n    Tomar 1 cápsula vía oral en ayunas (30 minutos antes del desayuno) durante 7 días.\n\n' +
+        '3. Complejo B + Vitamina C:\n    Tomar 1 tableta vía oral diaria con el almuerzo por 30 días.\n\n' +
+        '• Recomendaciones: Mantener hidratación adecuada (2 litros de agua al día) y acudir a control médico si persisten los síntomas.';
+
+      const firmaDemoSvg = "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="240" height="65" viewBox="0 0 240 65">
+          <path d="M20,45 C36,12 52,52 70,24 C85,10 98,45 122,30 C140,20 158,40 195,32 M40,52 L175,47" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+          <rect x="122" y="8" width="108" height="44" rx="4" fill="none" stroke="#0b4f8a" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="176" y="22" font-family="Arial" font-size="7.5" font-weight="bold" fill="#0b4f8a" text-anchor="middle">INSULARMED</text>
+          <text x="176" y="32" font-family="Arial" font-size="6.5" fill="#0b4f8a" text-anchor="middle">Médico Tratante</text>
+          <text x="176" y="42" font-family="Arial" font-size="6" fill="#4b5563" text-anchor="middle">MPPS • CMNE</text>
+        </svg>
+      `);
+      mostrarImagenFirmaAmbos(firmaDemoSvg);
+    }
+
+    function limpiarFormulario() {
+      document.querySelectorAll('#recipeIndicacionesForm input:not([type="file"]):not([type="checkbox"]), #recipeIndicacionesForm textarea').forEach(el => {
+        el.value = '';
+      });
+      document.querySelectorAll('#recipeIndicacionesForm input[type="checkbox"]').forEach(cb => cb.checked = false);
+      quitarImagenFirmaMedico();
+      setFechaActual();
+    }
+  </script>
+</body>
+</html>
